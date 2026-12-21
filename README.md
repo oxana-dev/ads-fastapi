@@ -13,7 +13,7 @@ A small FastAPI service for buy/sell advertisements, backed by PostgreSQL and co
 ## Tech stack
 
 - **FastAPI** 0.168
-- **SQLAlchemy** 2.0.45 (async ORM) + **asyncpg** 0.32.0 (PostgreSQL driver)
+- **SQLAlchemy** 2.1.10 (async ORM) + **asyncpg** 0.32.0 (PostgreSQL driver)
 - **PostgreSQL 16** (via Docker)
 - **python-dotenv** (environment configuration)
 
@@ -77,16 +77,16 @@ uvicorn app.main:app --reload
 
 ### Search query parameters
 
-| Param         | Type   | Description                                |
-|---------------|--------|--------------------------------------------|
-| `title`       | string | Case-insensitive substring match           |
-| `description` | string | Case-insensitive substring match           |
-| `author`      | string | Case-insensitive substring match           |
-| `price`       | float  | Exact price match                          |
-| `price_min`   | float  | Minimum price (inclusive)                  |
-| `price_max`   | float  | Maximum price (inclusive)                  |
-| `limit`       | int    | Page size, 1..500, default 50              |
-| `offset`      | int    | Page offset, default 0                     |
+| Param         | Type    | Description                      |
+|---------------|---------|----------------------------------|
+| `title`       | string  | Case-insensitive substring match |
+| `description` | string  | Case-insensitive substring match |
+| `author`      | string  | Case-insensitive substring match |
+| `price`       | Decimal | Exact price match                |
+| `price_min`   | Decimal | Minimum price (inclusive)        |
+| `price_max`   | Decimal | Maximum price (inclusive)        |
+| `limit`       | int     | Page size, 1..500, default 50    |
+| `offset`      | int     | Page offset, default 0           |
 
 ## Example requests
 
