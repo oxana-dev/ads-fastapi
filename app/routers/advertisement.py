@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,25 +27,14 @@ async def create_ad(
     return obj
 
 
-@router.get("/{advertisement_id}", response_model=AdvertisementOut)
-async def get_ad(
-    advertisement_id: int,
-    db: AsyncSession = Depends(get_db),
-):
-    obj = await db.get(Advertisement, advertisement_id)
-    if not obj:
-        raise HTTPException(status_code=404, detail="Advertisement not found")
-    return obj
-
-
 @router.get("", response_model=list[AdvertisementOut])
 async def search_ads(
     title: str | None = None,
     description: str | None = None,
     author: str | None = None,
-    price: float | None = None,
-    price_min: float | None = Query(None, ge=0),
-    price_max: float | None = Query(None, ge=0),
+    price: Decimal | None = None,
+    price_min: Decimal | None = Query(None, ge=0),
+    price_max: Decimal | None = Query(None, ge=0),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -70,6 +61,17 @@ async def search_ads(
     )
     result = await db.execute(query)
     return result.scalars().all()
+
+
+@router.get("/{advertisement_id}", response_model=AdvertisementOut)
+async def get_ad(
+    advertisement_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    obj = await db.get(Advertisement, advertisement_id)
+    if not obj:
+        raise HTTPException(status_code=404, detail="Advertisement not found")
+    return obj
 
 
 @router.patch("/{advertisement_id}", response_model=AdvertisementOut)
