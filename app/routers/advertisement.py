@@ -1,16 +1,17 @@
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Advertisement
+from app.models import Advertisement, User
 from app.schemas import (
     AdvertisementCreate,
     AdvertisementOut,
     AdvertisementUpdate,
 )
+from app.security import get_current_user, get_current_user_optional
 
 router = APIRouter(prefix="/advertisement", tags=["advertisement"])
 
@@ -19,8 +20,10 @@ router = APIRouter(prefix="/advertisement", tags=["advertisement"])
 async def create_ad(
     ad: AdvertisementCreate,
     db: AsyncSession = Depends(get_db),
+    current: User = Depends(get_current_user),
 ):
-    obj = Advertisement(**ad.model_dump())
+    """Create an advertisement. Requires an authenticated user."""
+    obj = Advertisement(**ad.model_dump(), owner_id=current.id)
     db.add(obj)
     await db.commit()
     await db.refresh(obj)
@@ -38,7 +41,9 @@ async def search_ads(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
+    _current: User | None = Depends(get_current_user_optional),
 ):
+    """Search advertisements. Public access."""
     query = select(Advertisement)
 
     if title:
@@ -67,7 +72,9 @@ async def search_ads(
 async def get_ad(
     advertisement_id: int,
     db: AsyncSession = Depends(get_db),
+    _current: User | None = Depends(get_current_user_optional),
 ):
+    """Get an advertisement by id. Public access."""
     obj = await db.get(Advertisement, advertisement_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Advertisement not found")
@@ -79,10 +86,18 @@ async def update_ad(
     advertisement_id: int,
     ad: AdvertisementUpdate,
     db: AsyncSession = Depends(get_db),
+    current: User = Depends(get_current_user),
 ):
+    """Update an advertisement. Only the owner or an admin may do this."""
     obj = await db.get(Advertisement, advertisement_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Advertisement not found")
+
+    if current.role != "admin" and obj.owner_id != current.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only update your own advertisements",
+        )
 
     data = ad.model_dump(exclude_unset=True)
     if not data:
@@ -100,10 +115,19 @@ async def update_ad(
 async def delete_ad(
     advertisement_id: int,
     db: AsyncSession = Depends(get_db),
+    current: User = Depends(get_current_user),
 ):
+    """Delete an advertisement. Only the owner or an admin may do this."""
     obj = await db.get(Advertisement, advertisement_id)
     if not obj:
         raise HTTPException(status_code=404, detail="Advertisement not found")
 
+    if current.role != "admin" and obj.owner_id != current.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only delete your own advertisements",
+        )
+
     await db.delete(obj)
     await db.commit()
+    return None
