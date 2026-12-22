@@ -1,9 +1,52 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+
+# ---------- Users ----------
+
+class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(..., min_length=3, max_length=255)
+    password: str = Field(..., min_length=6, max_length=255)
+    role: Literal["user", "admin"] = "user"
+
+
+class UserUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: Optional[str] = Field(None, min_length=3, max_length=255)
+    password: Optional[str] = Field(None, min_length=6, max_length=255)
+    role: Optional[Literal["user", "admin"]] = None
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    role: str
+    created_at: datetime
+
+
+# ---------- Auth ----------
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str
+    password: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+# ---------- Advertisements ----------
 
 class AdvertisementCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -32,3 +75,4 @@ class AdvertisementOut(BaseModel):
     price: Decimal
     author: str
     created_at: datetime
+    owner_id: int
